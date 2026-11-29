@@ -1,0 +1,209 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized portal administrator record",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 160 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["admin"] },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "createdBy", "createdAt"]
+    },
+    "SquadPlayer": {
+      "title": "SquadPlayer",
+      "description": "FC Lida first-team player profile",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "firstName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "lastName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "number": { "type": "string", "minLength": 1, "maxLength": 4 },
+        "role": { "type": "string", "enum": ["Вратарь", "Защитник", "Полузащитник", "Нападающий"] },
+        "birthDate": { "type": "string", "minLength": 4, "maxLength": 30 },
+        "photoSrc": { "type": "string", "maxLength": 460000 },
+        "sortOrder": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "fullName", "firstName", "lastName", "number", "role", "birthDate", "sortOrder", "updatedAt"]
+    },
+    "NewsArticle": {
+      "title": "NewsArticle",
+      "description": "Club news or DYuSSh academy news article",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "section": { "type": "string", "enum": ["club", "dyussh"] },
+        "category": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "categoryLabel": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "date": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "isoDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "title": { "type": "string", "minLength": 4, "maxLength": 200 },
+        "lead": { "type": "string", "minLength": 8, "maxLength": 500 },
+        "paragraphs": { "type": "array" },
+        "imageSrc": { "type": "string", "maxLength": 460000 },
+        "featured": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "section", "category", "categoryLabel", "date", "isoDate", "title", "lead", "paragraphs", "featured", "updatedAt"]
+    },
+    "NextMatchDoc": {
+      "title": "NextMatchDoc",
+      "description": "Featured upcoming or latest match announcement singleton",
+      "type": "object",
+      "properties": {
+        "tournament": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "round": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "homeTeam": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "awayTeam": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "venue": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "dateLabel": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "timeLabel": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "kickoffIso": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["upcoming", "finished"] },
+        "homeScore": { "type": "integer" },
+        "awayScore": { "type": "integer" },
+        "summaryNote": { "type": "string", "maxLength": 240 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tournament", "round", "homeTeam", "awayTeam", "venue", "dateLabel", "timeLabel", "status", "updatedAt"]
+    },
+    "StandingsTableDoc": {
+      "title": "StandingsTableDoc",
+      "description": "Belarus First League standings table singleton",
+      "type": "object",
+      "properties": {
+        "seasonLabel": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "roundLabel": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "autoSyncEnabled": { "type": "boolean" },
+        "lastSyncedIso": { "type": "string", "maxLength": 50 },
+        "sourceNote": { "type": "string", "maxLength": 240 },
+        "sources": { "type": "array" },
+        "rows": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["seasonLabel", "roundLabel", "autoSyncEnabled", "rows", "updatedAt"]
+    },
+    "MatchFixture": {
+      "title": "MatchFixture",
+      "description": "FC Lida match calendar entry",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "tournament": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "round": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "dateLabel": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "timeLabel": { "type": "string", "maxLength": 30 },
+        "homeTeam": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "awayTeam": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "venue": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "status": { "type": "string", "enum": ["upcoming", "finished"] },
+        "homeScore": { "type": "integer" },
+        "awayScore": { "type": "integer" },
+        "note": { "type": "string", "maxLength": 240 },
+        "sortOrder": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "tournament", "round", "dateLabel", "homeTeam", "awayTeam", "venue", "status", "sortOrder", "updatedAt"]
+    },
+    "StoreKit": {
+      "title": "StoreKit",
+      "description": "Official FC Lida apparel item in 3D store",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "shortTitle": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "kitType": { "type": "string", "enum": ["home", "away", "third", "merch"] },
+        "priceByn": { "type": "integer" },
+        "description": { "type": "string", "minLength": 4, "maxLength": 400 },
+        "sizes": { "type": "array" },
+        "imageSrc": { "type": "string", "maxLength": 460000 },
+        "inStock": { "type": "boolean" },
+        "sortOrder": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "shortTitle", "kitType", "priceByn", "description", "sizes", "inStock", "sortOrder", "updatedAt"]
+    },
+    "StoreOrder": {
+      "title": "StoreOrder",
+      "description": "Fan apparel reservation order with isolated PII",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userEmail": { "type": "string", "format": "email", "minLength": 3, "maxLength": 160 },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 5, "maxLength": 40 },
+        "comment": { "type": "string", "maxLength": 300 },
+        "items": { "type": "array" },
+        "totalByn": { "type": "integer" },
+        "status": { "type": "string", "enum": ["new", "confirmed", "ready", "completed", "cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "userEmail", "customerName", "phone", "items", "totalByn", "status", "createdAt", "updatedAt"]
+    },
+    "SiteConfig": {
+      "title": "SiteConfig",
+      "description": "Club contacts, stadium, and social links config singleton",
+      "type": "object",
+      "properties": {
+        "kind": { "type": "string", "enum": ["clubContacts", "shopInfo", "socials"] },
+        "stadiumName": { "type": "string", "maxLength": 120 },
+        "stadiumAddress": { "type": "string", "maxLength": 180 },
+        "capacity": { "type": "string", "maxLength": 60 },
+        "phone": { "type": "string", "maxLength": 60 },
+        "email": { "type": "string", "maxLength": 120 },
+        "address": { "type": "string", "maxLength": 180 },
+        "schedule": { "type": "string", "maxLength": 200 },
+        "links": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["kind", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized portal administrators (PII isolated)"
+    },
+    "/players/{playerId}": {
+      "schema": { "$ref": "#/entities/SquadPlayer" },
+      "description": "FC Lida first-team squad roster"
+    },
+    "/news/{articleId}": {
+      "schema": { "$ref": "#/entities/NewsArticle" },
+      "description": "Club news articles and DYuSSh announcements"
+    },
+    "/matchCenter/nextMatch": {
+      "schema": { "$ref": "#/entities/NextMatchDoc" },
+      "description": "Featured next/latest match singleton"
+    },
+    "/matchCenter/standings": {
+      "schema": { "$ref": "#/entities/StandingsTableDoc" },
+      "description": "Belarus First League standings singleton"
+    },
+    "/fixtures/{fixtureId}": {
+      "schema": { "$ref": "#/entities/MatchFixture" },
+      "description": "FC Lida match calendar entries"
+    },
+    "/storeKits/{kitId}": {
+      "schema": { "$ref": "#/entities/StoreKit" },
+      "description": "Official FC Lida store apparel kits"
+    },
+    "/storeOrders/{orderId}": {
+      "schema": { "$ref": "#/entities/StoreOrder" },
+      "description": "Fan store reservation orders (owner + admin only)"
+    },
+    "/siteConfig/{configId}": {
+      "schema": { "$ref": "#/entities/SiteConfig" },
+      "description": "Public club contacts, shop info, and social links"
+    }
+  }
+}

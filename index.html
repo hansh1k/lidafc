@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ФК «Лида» — Официальный интерактивный портал</title>
+    <meta
+      name="description"
+      content="Интерактивный бело-красный портал футбольного клуба «Лида»: 3D-эмблема, матч-центр и автообновляемая турнирная таблица Первой лиги, состав команды, история клуба, ДЮСШ и 3D-магазин атрибутики."
+    />
+    <meta property="og:title" content="ФК «Лида» — Официальный интерактивный портал" />
+    <meta
+      property="og:description"
+      content="Интерактивный бело-красный портал футбольного клуба «Лида»: 3D-эмблема, матч-центр и автообновляемая турнирная таблица Первой лиги, состав команды, история клуба, ДЮСШ и 3D-магазин атрибутики."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" href="/src/index.css" />
+  </head>
+  <body>
+    <!-- Stadium Background (`station.png` with clean fallback) -->
+    <div class="stadium-backdrop" aria-hidden="true">
+      <img id="stadium-backdrop-img" class="stadium-backdrop-img" alt="" />
+      <div class="stadium-backdrop-scrim"></div>
+    </div>
+
+    <!-- Subtle 3D Ambient Particles -->
+    <div id="stage" class="pre" aria-hidden="true"></div>
+
+    <!-- Scroll Reading Progress -->
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div id="scroll-progress-bar" class="scroll-progress-bar"></div>
+    </div>
+
+    <!-- Custom Interactive Fine-Pointer Cursor -->
+    <div id="custom-cursor" class="custom-cursor" data-mode="default" aria-hidden="true">
+      <div class="cursor-ring">
+        <span id="cursor-label" class="cursor-label"></span>
+      </div>
+    </div>
+
+    <!-- Launch Intro Splash Video (FC Lida Emblem + Red-and-White Reveal) -->
+    <div
+      id="intro-splash"
+      class="intro-splash"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Заставка ФК «Лида»"
+      hidden
+    >
+      <canvas id="intro-canvas"></canvas>
+      <div class="intro-copy">
+        <div class="intro-kicker">Основан в 1962 году · Лида · Стадион «Старт»</div>
+        <h1 class="intro-title">Футбольный клуб «Лида»</h1>
+        <p class="intro-subtitle">
+          Красно-белые традиции, 4-кратный чемпион БССР и серебряный призёр Первой лиги 2026
+        </p>
+      </div>
+      <button type="button" id="btn-skip-intro" class="intro-skip-btn" data-cursor="hover">
+        Пропустить →
+      </button>
+      <div class="intro-progress-track" aria-hidden="true">
+        <div id="intro-progress-bar" class="intro-progress-bar"></div>
+      </div>
+    </div>
+
+    <!-- Fixed 3-Zone Header with Top-Left 3D Club Emblem -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a href="#/" class="brand-link" data-route="home" data-cursor="inspect" aria-label="На главную ФК «Лида»">
+          <div id="brand-emblem-3d" class="brand-emblem-3d" aria-hidden="true"></div>
+          <div class="brand-text">
+            <span class="brand-name">ФК «Лида»</span>
+            <span class="brand-sub">Красно-белые · 1962</span>
+          </div>
+        </a>
+
+        <nav class="topbar-nav" aria-label="Основная навигация">
+          <a href="#/" class="nav-link is-active" data-route="home" data-cursor="hover">Главная</a>
+          <a href="#/history" class="nav-link" data-route="history" data-cursor="hover">История</a>
+          <a href="#/dyussh" class="nav-link" data-route="dyussh" data-cursor="hover">ДЮСШ</a>
+          <a href="#/store" class="nav-link" data-route="store" data-cursor="hover">Магазин</a>
+          <a href="#/admin" class="nav-link" data-route="admin" data-cursor="hover">Админ-панель</a>
+        </nav>
+
+        <div class="topbar-actions">
+          <button type="button" id="btn-replay-intro" class="btn-topbar-ghost" data-cursor="hover">
+            Заставка
+          </button>
+          <button
+            type="button"
+            id="btn-mobile-menu"
+            class="btn-mobile-menu"
+            aria-label="Открыть меню"
+            aria-expanded="false"
+          >
+            <span></span>
+            <span></span>
+            <span></span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Mobile Navigation Drawer -->
+    <nav id="mobile-drawer" class="mobile-drawer" aria-label="Мобильное меню" hidden>
+      <a href="#/" class="nav-link" data-route="home">Главная</a>
+      <a href="#/history" class="nav-link" data-route="history">История</a>
+      <a href="#/dyussh" class="nav-link" data-route="dyussh">ДЮСШ</a>
+      <a href="#/store" class="nav-link" data-route="store">Магазин</a>
+      <a href="#/admin" class="nav-link" data-route="admin">Админ-панель</a>
+      <button type="button" id="btn-mobile-replay-intro" class="btn-outline">
+        Повторить заставку
+      </button>
+    </nav>
+
+    <main class="portal-main">
+      <!-- ═══════════════ PAGE: HOME ═══════════════ -->
+      <div id="page-home" class="page-view">
+        <!-- Open Atmospheric Club Overview Hero (No center 3D trophies or center 3D logo) -->
+        <section id="hero" class="hero-section">
+          <div class="container">
+            <div class="hero-top-grid">
+              <div>
+                <div class="hero-meta-line">
+                  <span>Лида · Гродненская область</span>
+                  <span aria-hidden="true">·</span>
+                  <span>Стадион «Старт»</span>
+                  <span aria-hidden="true">·</span>
+                  <span>Высшая лига 2027</span>
+                </div>
+                <h1 class="hero-headline">
+                  <span class="mask-clip"><span class="mask-inner">Футбольный клуб</span></span>
+                  <br />
+                  <span class="mask-clip"><span class="mask-inner accent-crimson">«Лида»</span></span>
+                </h1>
+              </div>
+
+              <div class="hero-lead-col">
+                <p class="hero-lead">
+                  Официальный интерактивный портал красно-белых: живой матч-центр и автообновляемая
+                  турнирная таблица Первой лиги, основной состав команды, летопись клуба с 1962 года,
+                  новости ДЮСШ и клубный магазин атрибутики.
+                </p>
+                <div class="hero-cta-row">
+                  <a href="#match-center" class="btn-primary" data-cursor="hover">Матч-центр и таблица</a>
+                  <a href="#squad" class="btn-outline" data-cursor="hover">Состав команды</a>
+                  <a href="#/store" class="btn-outline" data-route="store" data-cursor="hover">Магазин формы</a>
+                </div>
+              </div>
+            </div>
+
+            <div class="hero-masthead-stage" aria-hidden="true">
+              <div id="big-word" class="big-word">
+                <i>Л</i><i>И</i><i>Д</i><i>А</i>
+              </div>
+            </div>
+
+            <div id="hero-highlights-grid" class="hero-highlights-grid"></div>
+          </div>
+        </section>
+
+        <!-- Match Center & Auto-Updating / Manually Editable Standings -->
+        <section id="match-center" class="portal-section">
+          <div class="container">
+            <div class="section-header">
+              <div>
+                <div class="section-kicker">Сезон 2026 · Автообновление и управление</div>
+                <h2 class="section-title">
+                  <span class="mask-clip"><span class="mask-inner">Матч-центр и турнирная таблица</span></span>
+                </h2>
+                <p class="section-subtitle">
+                  Итоговые и актуальные показатели Первой лиги Беларуси с автоматической
+                  синхронизацией и возможностью ручной корректировки в админ-панели.
+                </p>
+              </div>
+              <button type="button" id="btn-open-admin-standings" class="btn-outline" data-cursor="hover">
+                Редактировать таблицу →
+              </button>
+            </div>
+
+            <div id="match-announce-host"></div>
+
+            <div class="matchcenter-split">
+              <div class="standings-card">
+                <div class="panel-top-row">
+                  <div>
+                    <h3 class="panel-title">Турнирная таблица</h3>
+                    <div id="standings-season-label" class="panel-submeta"></div>
+                    <div id="standings-sync-meta" class="panel-submeta"></div>
+                  </div>
+                </div>
+                <div class="standings-table-wrap">
+                  <table class="standings-table">
+                    <thead>
+                      <tr>
+                        <th>№</th>
+                        <th>Клуб</th>
+                        <th>И</th>
+                        <th>В</th>
+                        <th>Н</th>
+                        <th>П</th>
+                        <th>Мячи</th>
+                        <th>+/-</th>
+                        <th>О</th>
+                      </tr>
+                    </thead>
+                    <tbody id="standings-tbody"></tbody>
+                  </table>
+                </div>
+                <div class="standings-legend">
+                  <span class="legend-item"><span class="legend-bar is-promo"></span> Выход в Высшую лигу (1–2)</span>
+                  <span class="legend-item"><span class="legend-bar is-playoff"></span> Стыковые матчи (3)</span>
+                  <span class="legend-item"><span class="legend-bar is-releg"></span> Зона вылета (17–18)</span>
+                </div>
+                <div id="standings-sources" class="standings-sources"></div>
+              </div>
+
+              <div class="calendar-card">
+                <div class="panel-top-row">
+                  <h3 class="panel-title">Матчи ФК «Лида»</h3>
+                  <div class="filter-bar" role="group" aria-label="Фильтр матчей">
+                    <button type="button" class="filter-btn is-active" data-fixture-filter="all" data-cursor="hover">Все</button>
+                    <button type="button" class="filter-btn" data-fixture-filter="finished" data-cursor="hover">Сыгранные</button>
+                    <button type="button" class="filter-btn" data-fixture-filter="upcoming" data-cursor="hover">Ближайшие</button>
+                  </div>
+                </div>
+                <div id="match-calendar-list" class="calendar-list"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Squad 3D Flip Carousel (Real 24 Players from fclida.by/sostav) -->
+        <section id="squad" class="portal-section squad-section">
+          <div class="container">
+            <div class="squad-header">
+              <div>
+                <div class="section-kicker">Основная команда · Сезон 2026</div>
+                <h2 class="section-title">
+                  <span class="mask-clip"><span class="mask-inner">Состав ФК «Лида»</span></span>
+                </h2>
+              </div>
+
+              <div class="carousel-controls-bar">
+                <div class="carousel-counter mono-num" aria-live="polite">
+                  <span id="carousel-current">01</span>
+                  <span class="carousel-counter-sep">/</span>
+                  <span id="carousel-total">24</span>
+                </div>
+                <button
+                  type="button"
+                  id="btn-autoplay"
+                  class="btn-outline btn-autoplay"
+                  aria-pressed="true"
+                  aria-label="Пауза автопрокрутки карусели"
+                  data-cursor="hover"
+                >
+                  <span id="autoplay-label">Авто: вкл</span>
+                </button>
+                <div class="carousel-arrows">
+                  <button
+                    type="button"
+                    id="btn-prev-player"
+                    class="btn-circle"
+                    aria-label="Предыдущий игрок"
+                    data-cursor="hover"
+                  >
+                    ←
+                  </button>
+                  <button
+                    type="button"
+                    id="btn-next-player"
+                    class="btn-circle"
+                    aria-label="Следующий игрок"
+                    data-cursor="hover"
+                  >
+                    →
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="squad-toolbar">
+              <div class="filter-bar" role="group" aria-label="Фильтр по амплуа">
+                <button type="button" class="filter-btn is-active" data-squad-filter="all" data-cursor="hover">Все</button>
+                <button type="button" class="filter-btn" data-squad-filter="Вратарь" data-cursor="hover">Вратари</button>
+                <button type="button" class="filter-btn" data-squad-filter="Защитник" data-cursor="hover">Защитники</button>
+                <button type="button" class="filter-btn" data-squad-filter="Полузащитник" data-cursor="hover">Полузащитники</button>
+                <button type="button" class="filter-btn" data-squad-filter="Нападающий" data-cursor="hover">Нападающие</button>
+              </div>
+            </div>
+
+            <div class="carousel-progress-shell">
+              <div class="carousel-progress-track" aria-hidden="true">
+                <div id="carousel-progress-fill" class="carousel-progress-fill"></div>
+              </div>
+              <div
+                id="carousel-dots"
+                class="carousel-dots"
+                role="tablist"
+                aria-label="Быстрый выбор игрока"
+              ></div>
+            </div>
+
+            <div class="player-showcase-grid">
+              <div
+                id="player-viewport"
+                class="player-viewport"
+                tabindex="0"
+                aria-roledescription="карусель игроков"
+                aria-label="Перелистывание карточек игроков ФК Лида"
+                data-cursor="drag"
+              >
+                <button
+                  type="button"
+                  id="deck-card-prev"
+                  class="player-deck-ghost is-prev"
+                  aria-label="Предыдущий игрок"
+                  data-cursor="hover"
+                ></button>
+                <button
+                  type="button"
+                  id="deck-card-next"
+                  class="player-deck-ghost is-next"
+                  aria-label="Следующий игрок"
+                  data-cursor="hover"
+                ></button>
+
+                <div id="player-card-3d" class="player-card-3d">
+                  <div id="player-card-sheen" class="player-card-sheen" aria-hidden="true"></div>
+                  <div id="player-plate" class="player-plate"></div>
+                  <div class="player-card-footer">
+                    <span class="drag-hint">Потяните карточку или нажмите ← / → для перелистывания</span>
+                    <button
+                      type="button"
+                      id="btn-flip-next-inline"
+                      class="btn-inspect-inline"
+                      data-cursor="hover"
+                    >
+                      Листать →
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div id="player-dossier" class="player-dossier">
+                <div class="dossier-head">
+                  <div class="dossier-number-wrap">
+                    <span id="dossier-number" class="dossier-number mono-num">05</span>
+                  </div>
+                  <div class="dossier-identity">
+                    <div id="dossier-role" class="dossier-role">Защитник</div>
+                    <h3 id="dossier-name" class="dossier-name">
+                      <span class="mask-clip"><span class="mask-inner">Тымонюк Игорь</span></span>
+                    </h3>
+                  </div>
+                </div>
+
+                <div id="dossier-cards" class="dossier-cards"></div>
+
+                <div class="dossier-actions">
+                  <button
+                    type="button"
+                    id="btn-dossier-prev"
+                    class="btn-outline"
+                    data-cursor="hover"
+                  >
+                    ← Предыдущий
+                  </button>
+                  <button
+                    type="button"
+                    id="btn-dossier-next"
+                    class="btn-primary"
+                    data-cursor="hover"
+                  >
+                    Следующий игрок →
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div id="coaching-staff-grid" class="coaching-staff-grid"></div>
+          </div>
+        </section>
+
+        <!-- Historical Facts & Club News (Empty Editorial Photo Frames) -->
+        <section id="chronicle-news" class="portal-section">
+          <div class="container">
+            <div class="section-header">
+              <div>
+                <div class="section-kicker">Летопись и события клуба</div>
+                <h2 class="section-title">
+                  <span class="mask-clip"><span class="mask-inner">Исторические факты и новости</span></span>
+                </h2>
+              </div>
+              <a href="#/history" class="btn-outline" data-route="history" data-cursor="hover">
+                Вся история с 1962 года →
+              </a>
+            </div>
+
+            <div id="home-history-facts" class="chronicle-facts-grid"></div>
+            <div id="home-news-grid" class="news-grid"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- ═══════════════ PAGE: HISTORY ═══════════════ -->
+      <div id="page-history" class="page-view" hidden>
+        <section class="subpage-hero">
+          <div class="container">
+            <div class="subpage-banner">
+              <div class="section-kicker">Летопись клуба · 1962 — 2026</div>
+              <h1 class="section-title">История ФК «Лида»</h1>
+              <p class="section-subtitle">
+                От первых матчей «Красного знамени» и четырёх чемпионских титулов «Обувщика» в
+                БССР до серебряного прорыва в Первой лиге 2026 и выхода в Высшую лигу Беларуси.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section class="portal-section">
+          <div class="container">
+            <div class="section-kicker">Эволюция названия</div>
+            <div id="history-name-timeline" class="name-timeline"></div>
+
+            <div class="section-kicker">Главные достижения</div>
+            <div id="history-honors-grid" class="honors-grid"></div>
+
+            <div class="section-kicker">Шесть эпох лидского футбола</div>
+            <div id="history-eras-list" class="eras-list"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- ═══════════════ PAGE: DYUSSH ═══════════════ -->
+      <div id="page-dyussh" class="page-view" hidden>
+        <section class="subpage-hero">
+          <div class="container">
+            <div class="subpage-banner">
+              <div class="section-kicker">Детско-юношеская спортивная школа</div>
+              <h1 class="section-title">ОСП ДЮСШ ГУ «ФК «Лида»</h1>
+              <p class="section-subtitle">
+                Воспитание нового поколения лидских футболистов: бесплатный набор с 6 лет, участие
+                в юношеском первенстве Республики Беларусь, турниры Lida CUP и летний лагерь.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section class="portal-section">
+          <div class="container">
+            <div id="dyussh-programs-grid" class="hero-highlights-grid dyussh-programs-grid"></div>
+            <div id="dyussh-contacts-box"></div>
+            <div class="section-header">
+              <div>
+                <div class="section-kicker">Лента академии</div>
+                <h2 class="section-title">Новости и события ДЮСШ</h2>
+              </div>
+            </div>
+            <div id="dyussh-news-grid" class="news-grid"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- ═══════════════ PAGE: STORE ═══════════════ -->
+      <div id="page-store" class="page-view" hidden>
+        <section class="subpage-hero">
+          <div class="container">
+            <div class="subpage-banner">
+              <div class="section-kicker">Официальная атрибутика</div>
+              <h1 class="section-title">Магазин ФК «Лида»</h1>
+              <p class="section-subtitle">
+                Интерактивная 3D-витрина игровых комплектов красно-белых. Выберите форму, укажите
+                размер и забронируйте комплект для получения на стадионе «Старт».
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section class="portal-section">
+          <div class="container">
+            <div id="store-shop-meta"></div>
+
+            <div class="store-showcase-grid">
+              <div class="store-3d-shell" data-cursor="drag">
+                <div id="store-3d-stage" class="store-3d-stage"></div>
+                <div class="store-3d-hint">Потяните витрину или кликните по форме для выбора</div>
+              </div>
+              <div id="store-kit-inspector"></div>
+            </div>
+
+            <div id="store-kit-selector" class="store-kit-selector"></div>
+
+            <div class="store-bottom-grid">
+              <div id="store-cart-panel"></div>
+              <div id="store-my-orders"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- ═══════════════ PAGE: ADMIN ═══════════════ -->
+      <div id="page-admin" class="page-view" hidden>
+        <section class="admin-section">
+          <div class="container">
+            <div id="admin-panel-root"></div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Editorial Reader Modal -->
+    <div id="editorial-modal" class="editorial-modal" role="dialog" aria-modal="true" hidden>
+      <div class="editorial-modal-dialog">
+        <button type="button" id="btn-modal-close" class="btn-modal-close" aria-label="Закрыть окно">
+          ×
+        </button>
+        <div id="editorial-modal-body"></div>
+      </div>
+    </div>
+
+    <!-- Portal Footer -->
+    <footer class="portal-footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div>
+            <h2 class="footer-brand-title">Футбольный клуб «Лида»</h2>
+            <p class="footer-brand-desc">
+              Бело-красный клуб с историей с 1962 года. Домашние матчи на стадионе «Старт» и
+              собственная ДЮСШ для юных спортсменов города.
+            </p>
+          </div>
+          <div>
+            <h3 class="footer-col-title">Контакты и арена</h3>
+            <div id="footer-contacts" class="footer-contacts"></div>
+          </div>
+          <div>
+            <h3 class="footer-col-title">Официальные ресурсы</h3>
+            <div id="footer-socials" class="footer-socials"></div>
+          </div>
+        </div>
+        <div class="footer-bottom">
+          <span>© 2026 ГУ «Футбольный клуб «Лида»</span>
+          <span>Бело-красные цвета · Стадион «Старт»</span>
+        </div>
+      </div>
+    </footer>
+
+    <script type="module" src="/src/index.ts"></script>
+  </body>
+</html>
