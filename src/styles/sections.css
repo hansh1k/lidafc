@@ -183,6 +183,39 @@
   gap: 12px;
 }
 
+.hero-source-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.hero-source-label {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.hero-source-link {
+  color: #ffffff;
+  font-weight: 500;
+  border-bottom: 1px solid var(--crimson);
+  padding-bottom: 2px;
+  transition: color 0.22s ease, border-color 0.22s ease, transform 0.22s var(--ease-editorial);
+}
+
+.hero-source-link:hover {
+  color: var(--crimson-hover);
+  border-color: #ffffff;
+  transform: translateX(3px);
+}
+
 /* Open stadium breath + monumental architectural wordmark «ЛИДА» */
 .hero-masthead-stage {
   position: relative;
