@@ -10,6 +10,7 @@ import {PagesController} from './ui/PagesController.ts';
 import {PlayerCarousel} from './ui/PlayerCarousel.ts';
 import {
   bindEditorialHoverEffects,
+  initHeroHeadlineLetterFX,
   observeSectionMaskReveals,
   playIntroChoreography,
   setupScrollProgressBar,
@@ -82,6 +83,7 @@ async function bootstrapPortal(): Promise<void> {
   cursor.setReducedMotion(reducedMotion);
   setupScrollProgressBar();
   bindEditorialHoverEffects();
+  initHeroHeadlineLetterFX();
 
   // 4. Initialize Store & All UI Controllers
   const store = new SiteContentStore();
@@ -90,10 +92,7 @@ async function bootstrapPortal(): Promise<void> {
   let navigateToRoute: (route: PortalRoute, anchor?: string) => void = () => {};
 
   const adminController = new AdminPanelController(store);
-  const matchCenterController = new MatchCenterController(store, () => {
-    adminController.openTab('standings');
-    window.location.hash = '#/admin';
-  });
+  const matchCenterController = new MatchCenterController(store);
   const playerCarousel = new PlayerCarousel(store);
   playerCarousel.setReducedMotion(reducedMotion);
   const pagesController = new PagesController(store, modal);
@@ -155,6 +154,48 @@ async function bootstrapPortal(): Promise<void> {
 
   window.addEventListener('hashchange', applyHashRoute);
   applyHashRoute();
+
+  // Discreet secret triggers for the hidden Admin Panel:
+  // 1) Keyboard shortcut: Ctrl + Alt + L (or Alt + Shift + A)
+  // 2) 5 rapid clicks within 2.5s on the footer copyright text
+  // 3) Direct URL hash: #/admin
+  const openHiddenAdmin = () => {
+    adminController.openTab('standings');
+    if (window.location.hash !== '#/admin') {
+      window.location.hash = '#/admin';
+    } else {
+      navigateToRoute('admin');
+    }
+  };
+
+  window.addEventListener('keydown', (e: KeyboardEvent) => {
+    const tag = (e.target as HTMLElement | null)?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    const isCtrlAltL = e.ctrlKey && e.altKey && (e.code === 'KeyL' || e.key.toLowerCase() === 'l');
+    const isAltShiftA = e.altKey && e.shiftKey && (e.code === 'KeyA' || e.key.toLowerCase() === 'a');
+    if (isCtrlAltL || isAltShiftA) {
+      e.preventDefault();
+      openHiddenAdmin();
+    }
+  });
+
+  const secretFooterTrigger = document.getElementById('footer-secret-admin-trigger');
+  if (secretFooterTrigger) {
+    let clickCount = 0;
+    let resetTimer: number | null = null;
+    secretFooterTrigger.addEventListener('click', () => {
+      clickCount += 1;
+      if (resetTimer !== null) window.clearTimeout(resetTimer);
+      if (clickCount >= 5) {
+        clickCount = 0;
+        openHiddenAdmin();
+        return;
+      }
+      resetTimer = window.setTimeout(() => {
+        clickCount = 0;
+      }, 2500);
+    });
+  }
 
   // 6. Launch Intro Splash Video (FC Lida) + Replay Trigger
   const introSplash = new IntroSplashController(crestUrl, () => {

@@ -17,7 +17,10 @@ export function playIntroChoreography(reducedMotion: boolean): void {
   const bigLetters = document.querySelectorAll<HTMLElement>('#big-word i');
 
   if (reducedMotion) {
-    heroMasks.forEach((el) => el.classList.add('is-revealed'));
+    heroMasks.forEach((el) => {
+      el.classList.add('is-revealed');
+      el.closest('.mask-clip')?.classList.add('is-settled');
+    });
     bigLetters.forEach((el) => el.classList.add('is-revealed'));
     return;
   }
@@ -26,6 +29,9 @@ export function playIntroChoreography(reducedMotion: boolean): void {
     window.setTimeout(() => {
       el.classList.add('is-revealed');
     }, 60 + idx * 65);
+    window.setTimeout(() => {
+      el.closest('.mask-clip')?.classList.add('is-settled');
+    }, 920 + idx * 65);
   });
 
   const letterOrder = [0, 2, 1, 3];
@@ -112,3 +118,96 @@ export function bindEditorialHoverEffects(): void {
     {passive: true}
   );
 }
+
+/**
+ * Splits the main hero headline «Футбольный клуб «Лида»» into interactive 3D
+ * per-letter spans: hovering each letter scales it up smoothly, applies subtle
+ * cursor-tracked 3D tilt, lifts immediate neighbor letters in a wave, and
+ * transitions its color between crisp stadium white and FC Lida crimson.
+ */
+export function initHeroHeadlineLetterFX(): void {
+  const headline = document.querySelector<HTMLElement>('#hero .hero-headline');
+  if (!headline || headline.dataset.lettersInit === 'true') return;
+  headline.dataset.lettersInit = 'true';
+
+  const fullText = (headline.textContent || '').replace(/\s+/g, ' ').trim();
+  if (fullText) {
+    headline.setAttribute('aria-label', fullText);
+  }
+
+  const lines = headline.querySelectorAll<HTMLElement>('.mask-inner');
+  lines.forEach((line) => {
+    const raw = (line.textContent || '').trim();
+    if (!raw) return;
+    const isCrimsonLine = line.classList.contains('accent-crimson');
+    line.textContent = '';
+
+    const lettersInLine: HTMLSpanElement[] = [];
+    const words = raw.split(/\s+/);
+
+    words.forEach((word, wordIdx) => {
+      const wordWrap = document.createElement('span');
+      wordWrap.className = 'hero-word';
+      wordWrap.setAttribute('aria-hidden', 'true');
+
+      for (const ch of Array.from(word)) {
+        const span = document.createElement('span');
+        span.className = isCrimsonLine ? 'hero-letter is-crimson-letter' : 'hero-letter';
+        span.textContent = ch;
+        wordWrap.appendChild(span);
+        lettersInLine.push(span);
+      }
+
+      line.appendChild(wordWrap);
+      if (wordIdx < words.length - 1) {
+        const space = document.createElement('span');
+        space.className = 'hero-letter-space';
+        space.setAttribute('aria-hidden', 'true');
+        space.innerHTML = '&nbsp;';
+        line.appendChild(space);
+      }
+    });
+
+    const clearLineState = () => {
+      for (const item of lettersInLine) {
+        item.classList.remove('is-hovered', 'is-neighbor');
+        item.style.removeProperty('--lx');
+        item.style.removeProperty('--ly');
+      }
+    };
+
+    lettersInLine.forEach((letter, idx) => {
+      letter.addEventListener('pointerenter', () => {
+        clearLineState();
+        letter.classList.add('is-hovered');
+        lettersInLine[idx - 1]?.classList.add('is-neighbor');
+        lettersInLine[idx + 1]?.classList.add('is-neighbor');
+      });
+
+      letter.addEventListener(
+        'pointermove',
+        (e: PointerEvent) => {
+          if (e.pointerType !== 'mouse') return;
+          const rect = letter.getBoundingClientRect();
+          const nx = ((e.clientX - rect.left) / Math.max(rect.width, 1)) * 2 - 1;
+          const ny = ((e.clientY - rect.top) / Math.max(rect.height, 1)) * 2 - 1;
+          letter.style.setProperty('--ly', `${(nx * 14).toFixed(1)}deg`);
+          letter.style.setProperty('--lx', `${(-ny * 12).toFixed(1)}deg`);
+        },
+        {passive: true}
+      );
+
+      letter.addEventListener('pointerleave', () => {
+        letter.classList.remove('is-hovered');
+        lettersInLine[idx - 1]?.classList.remove('is-neighbor');
+        lettersInLine[idx + 1]?.classList.remove('is-neighbor');
+        letter.style.removeProperty('--lx');
+        letter.style.removeProperty('--ly');
+      });
+    });
+
+    line.addEventListener('pointerleave', clearLineState);
+  });
+}
+
+

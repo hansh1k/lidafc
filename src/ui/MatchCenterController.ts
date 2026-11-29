@@ -9,7 +9,6 @@ type FixtureFilter = 'all' | 'upcoming' | 'finished';
  */
 export class MatchCenterController {
   private readonly store: SiteContentStore;
-  private readonly onOpenAdminStandings: () => void;
 
   private readonly announceHost: HTMLElement;
   private readonly standingsBody: HTMLElement;
@@ -21,9 +20,8 @@ export class MatchCenterController {
 
   private filter: FixtureFilter = 'all';
 
-  constructor(store: SiteContentStore, onOpenAdminStandings: () => void) {
+  constructor(store: SiteContentStore) {
     this.store = store;
-    this.onOpenAdminStandings = onOpenAdminStandings;
 
     this.announceHost = document.getElementById('match-announce-host')!;
     this.standingsBody = document.getElementById('standings-tbody')!;
@@ -43,9 +41,6 @@ export class MatchCenterController {
         this.renderCalendar();
       });
     });
-
-    const editBtn = document.getElementById('btn-open-admin-standings');
-    editBtn?.addEventListener('click', () => this.onOpenAdminStandings());
 
     this.renderAll();
   }
@@ -165,7 +160,7 @@ export class MatchCenterController {
     if (items.length === 0) {
       this.calendarList.innerHTML = `
         <div class="empty-state-box">
-          Нет матчей по выбранному фильтру. Вы можете добавить новые встречи в админ-панели.
+          Нет матчей по выбранному фильтру.
         </div>
       `;
       return;

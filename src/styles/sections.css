@@ -79,12 +79,88 @@
   font-weight: 600;
   letter-spacing: 0.015em;
   text-transform: uppercase;
-  line-height: 1.02;
+  line-height: 1.06;
   color: #ffffff;
+  perspective: 720px;
+}
+
+.hero-headline .mask-clip.is-settled {
+  overflow: visible;
+}
+
+.hero-headline .mask-inner {
+  transform-style: preserve-3d;
 }
 
 .hero-headline .accent-crimson {
   color: var(--crimson);
+}
+
+.hero-word {
+  display: inline-block;
+  white-space: nowrap;
+  transform-style: preserve-3d;
+}
+
+.hero-letter-space {
+  display: inline-block;
+  width: 0.24em;
+}
+
+.hero-letter {
+  display: inline-block;
+  position: relative;
+  transform-origin: center 72%;
+  will-change: transform, color;
+  transition:
+    transform 0.32s var(--ease-editorial),
+    color 0.22s ease,
+    text-shadow 0.28s ease;
+}
+
+/* White line («Футбольный клуб») -> scales up in 3D & illuminates in FC Lida crimson */
+.hero-letter.is-hovered {
+  color: var(--crimson-hover);
+  transform: perspective(600px) translate3d(0, -6px, 22px) rotateX(var(--lx, 8deg))
+    rotateY(var(--ly, -6deg)) scale(1.18);
+  text-shadow:
+    0 10px 26px rgba(227, 24, 55, 0.56),
+    0 2px 6px rgba(0, 0, 0, 0.65);
+  z-index: 3;
+}
+
+.hero-letter.is-neighbor {
+  color: #ffd4db;
+  transform: translate3d(0, -2px, 8px) scale(1.06);
+  text-shadow: 0 4px 14px rgba(227, 24, 55, 0.28);
+  z-index: 2;
+}
+
+/* Crimson line («Лида») -> scales up in 3D & flashes crisp floodlight white with crimson rim */
+.hero-letter.is-crimson-letter.is-hovered {
+  color: #ffffff;
+  transform: perspective(600px) translate3d(0, -7px, 26px) rotateX(var(--lx, 8deg))
+    rotateY(var(--ly, -6deg)) scale(1.2);
+  text-shadow:
+    0 10px 28px rgba(227, 24, 55, 0.78),
+    0 0 14px rgba(255, 255, 255, 0.34);
+  z-index: 3;
+}
+
+.hero-letter.is-crimson-letter.is-neighbor {
+  color: #ff4765;
+  transform: translate3d(0, -2.5px, 10px) scale(1.07);
+  text-shadow: 0 6px 18px rgba(227, 24, 55, 0.45);
+  z-index: 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-letter.is-hovered,
+  .hero-letter.is-neighbor,
+  .hero-letter.is-crimson-letter.is-hovered,
+  .hero-letter.is-crimson-letter.is-neighbor {
+    transform: none;
+  }
 }
 
 .hero-lead-col {
@@ -1067,12 +1143,20 @@
   color: #ffffff;
 }
 
-/* ── Home Historical Facts & Club News (Photo Zoom + Glare + Text Hover) ──── */
+/* ── Home Six Eras of Lida Football & Club News ───────────────────────────── */
 .chronicle-facts-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 18px;
-  margin-bottom: 36px;
+  margin-bottom: 48px;
+}
+
+.home-news-subhead {
+  margin-bottom: 24px;
+}
+
+.section-title-sub {
+  font-size: clamp(1.55rem, 2.5vw, 2.15rem);
 }
 
 .chronicle-fact-card {

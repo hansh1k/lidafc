@@ -8,35 +8,14 @@ import {
 } from '../data/pagesData.ts';
 import type {StoreKitItem} from '../data/storeData.ts';
 import {KitRing3D} from '../scene/KitRing3D.ts';
-import {signInWithGooglePopup} from '../services/firebase.ts';
-import type {
-  OrderStatus,
-  SiteContentStore,
-  StoreOrderLine,
-} from '../services/siteContentStore.ts';
+import type {SiteContentStore} from '../services/siteContentStore.ts';
 import {resolveKitThumbnail} from '../utils/clubAssets.ts';
 import {esc, safeHttpUrl, safeImageSrc} from '../utils/sanitize.ts';
 import type {ModalController} from './ModalController.ts';
 
-interface CartEntry {
-  kitId: string;
-  name: string;
-  size: string;
-  qty: number;
-  priceByn: number;
-}
-
-const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
-  new: 'Новая заявка',
-  confirmed: 'Подтверждена',
-  ready: 'Готова к выдаче',
-  completed: 'Выдана',
-  cancelled: 'Отменена',
-};
-
 /**
- * Manages the Home overview/chronicle cards, History page (6 eras),
- * DYuSSh academy page, and Official Store page (with 3D KitRing3D + Firebase reservations).
+ * Manages the Home overview/chronicle cards (6 eras), History page,
+ * DYuSSh academy page, and Official Store assortment showcase (with 3D KitRing3D).
  * Enforces strict HTML escaping and empty editorial photo frames on news/history/DYuSSh.
  */
 export class PagesController {
@@ -57,8 +36,6 @@ export class PagesController {
   private readonly storeStageHost: HTMLElement | null;
   private readonly storeInfoHost: HTMLElement | null;
   private readonly storeSelectorHost: HTMLElement | null;
-  private readonly storeCartHost: HTMLElement | null;
-  private readonly storeMyOrdersHost: HTMLElement | null;
   private readonly storeShopInfoHost: HTMLElement | null;
   private readonly footerContactsHost: HTMLElement | null;
   private readonly footerSocialsHost: HTMLElement | null;
@@ -66,12 +43,8 @@ export class PagesController {
   private kitRing: KitRing3D | null = null;
   private storeActive = false;
   private selectedKitIndex = 0;
-  private selectedSize = 'L';
-  private cart: CartEntry[] = [];
   private kitsSignature = '';
   private reducedMotion = false;
-  private storeMessage = '';
-  private storeMessageKind: 'ok' | 'err' | '' = '';
 
   constructor(store: SiteContentStore, modal: ModalController) {
     this.store = store;
@@ -93,8 +66,6 @@ export class PagesController {
     this.storeStageHost = document.getElementById('store-3d-stage');
     this.storeInfoHost = document.getElementById('store-kit-inspector');
     this.storeSelectorHost = document.getElementById('store-kit-selector');
-    this.storeCartHost = document.getElementById('store-cart-panel');
-    this.storeMyOrdersHost = document.getElementById('store-my-orders');
     this.storeShopInfoHost = document.getElementById('store-shop-meta');
 
     this.footerContactsHost = document.getElementById('footer-contacts');
@@ -128,8 +99,6 @@ export class PagesController {
     this.renderStoreShopInfo();
     this.renderStoreInspector();
     this.renderStoreSelector();
-    this.renderStoreCart();
-    this.renderMyOrders();
     this.renderFooter();
 
     if (this.storeActive) {
@@ -162,18 +131,16 @@ export class PagesController {
     }
 
     if (this.homeChronicleHost) {
-      this.homeChronicleHost.innerHTML = HISTORY_ERAS.slice(0, 4)
-        .map(
-          (era) => `
-            <article class="chronicle-fact-card" data-era-id="${esc(era.id)}" data-cursor="hover" tabindex="0" role="button">
-              <div class="chronicle-years mono-num">${esc(era.years)}</div>
-              <h3 class="chronicle-title">${esc(era.title)}</h3>
-              <p class="chronicle-summary">${esc(era.summary)}</p>
-              <span class="text-link-cta">Читать главу →</span>
-            </article>
-          `
-        )
-        .join('');
+      this.homeChronicleHost.innerHTML = HISTORY_ERAS.map(
+        (era) => `
+          <article class="chronicle-fact-card" data-era-id="${esc(era.id)}" data-cursor="hover" tabindex="0" role="button">
+            <div class="chronicle-years mono-num">${esc(era.years)}</div>
+            <h3 class="chronicle-title">${esc(era.title)}</h3>
+            <p class="chronicle-summary">${esc(era.summary)}</p>
+            <span class="text-link-cta">Читать главу →</span>
+          </article>
+        `
+      ).join('');
     }
 
     if (this.historyTimelineHost) {
@@ -323,7 +290,7 @@ export class PagesController {
     this.storeShopInfoHost.innerHTML = `
       <div class="store-shop-meta-grid">
         <div>
-          <span class="contact-label">Точка выдачи атрибутики</span>
+          <span class="contact-label">Клубная точка продаж</span>
           <strong>${esc(c.shopAddress)}</strong>
         </div>
         <div>
@@ -331,7 +298,7 @@ export class PagesController {
           <strong>${esc(c.shopSchedule)}</strong>
         </div>
         <div>
-          <span class="contact-label">Справка по заказам</span>
+          <span class="contact-label">Справка по наличию</span>
           <strong class="mono-num">${esc(c.phone)}</strong>
         </div>
       </div>
@@ -352,11 +319,8 @@ export class PagesController {
     if (this.selectedKitIndex >= kits.length) this.selectedKitIndex = 0;
 
     this.kitRing = new KitRing3D(this.storeStageHost, kits, {
-      onSelect: (kit, idx) => {
+      onSelect: (_kit, idx) => {
         this.selectedKitIndex = idx;
-        if (!kit.sizes.includes(this.selectedSize)) {
-          this.selectedSize = kit.sizes[0] || 'L';
-        }
         this.renderStoreInspector();
         this.renderStoreSelector();
       },
@@ -379,21 +343,8 @@ export class PagesController {
       return;
     }
 
-    if (!kit.sizes.includes(this.selectedSize)) {
-      this.selectedSize = kit.sizes[0] || 'L';
-    }
-
     const sizesHtml = kit.sizes
-      .map(
-        (s) => `
-          <button
-            type="button"
-            class="size-btn ${s === this.selectedSize ? 'is-active' : ''}"
-            data-kit-size="${esc(s)}"
-            data-cursor="hover"
-          >${esc(s)}</button>
-        `
-      )
+      .map((s) => `<span class="size-chip">${esc(s)}</span>`)
       .join('');
 
     this.storeInfoHost.innerHTML = `
@@ -407,20 +358,17 @@ export class PagesController {
         <div class="kit-price mono-num">${esc(kit.priceByn)} BYN</div>
         <p class="kit-desc">${esc(kit.description)}</p>
         <div class="kit-sizes-group">
-          <div class="kit-sizes-label">Выберите размер</div>
+          <div class="kit-sizes-label">Размерная сетка</div>
           <div class="kit-sizes-row">${sizesHtml}</div>
         </div>
+        <p class="kit-catalog-note">
+          Ассортимент представлен для ознакомления. Приобрести форму можно в клубной точке продаж
+          на стадионе «Старт» в дни матчей и по графику работы.
+        </p>
         <div class="kit-actions-row">
-          <button
-            type="button"
-            class="btn-primary"
-            id="btn-add-to-cart"
-            data-cursor="hover"
-            ${kit.inStock ? '' : 'disabled'}
-          >Добавить в корзину</button>
           <div class="kit-orbit-arrows">
-            <button type="button" class="btn-outline" data-ring-step="-1" data-cursor="hover" aria-label="Предыдущий комплект">←</button>
-            <button type="button" class="btn-outline" data-ring-step="1" data-cursor="hover" aria-label="Следующий комплект">→</button>
+            <button type="button" class="btn-outline" data-ring-step="-1" data-cursor="hover" aria-label="Предыдущий комплект">← Предыдущая</button>
+            <button type="button" class="btn-outline" data-ring-step="1" data-cursor="hover" aria-label="Следующий комплект">Следующая →</button>
           </div>
         </div>
       </div>
@@ -448,124 +396,6 @@ export class PagesController {
       .join('');
   }
 
-  private renderStoreCart(): void {
-    if (!this.storeCartHost) return;
-    const total = this.cart.reduce((sum, item) => sum + item.priceByn * item.qty, 0);
-    const user = this.store.currentUser;
-
-    const linesHtml =
-      this.cart.length === 0
-        ? `<p class="cart-empty">Корзина пуста. Выберите комплект на 3D-витрине выше и нажмите «Добавить в корзину».</p>`
-        : `<ul class="cart-list">
-             ${this.cart
-               .map(
-                 (item, idx) => `
-                   <li class="cart-item">
-                     <div>
-                       <div class="cart-item-name">${esc(item.name)}</div>
-                       <div class="cart-item-meta">Размер ${esc(item.size)} · ${esc(item.qty)} шт. · <span class="mono-num">${esc(item.priceByn * item.qty)} BYN</span></div>
-                     </div>
-                     <button type="button" class="btn-text-danger" data-remove-cart="${idx}" data-cursor="hover">Убрать</button>
-                   </li>
-                 `
-               )
-               .join('')}
-           </ul>
-           <div class="cart-total-row">
-             <span>Итого к оплате при получении</span>
-             <strong class="mono-num">${esc(total)} BYN</strong>
-           </div>`;
-
-    const authOrFormHtml = !user
-      ? `<div class="store-auth-prompt">
-           <p>Для защиты заявок оформление брони доступно после входа через аккаунт Google.</p>
-           <button type="button" class="btn-primary" id="btn-store-google-signin" data-cursor="hover">
-             Войти через Google
-           </button>
-         </div>`
-      : `<form id="store-checkout-form" class="checkout-form">
-           <div class="form-row">
-             <label for="order-name">Ваше имя</label>
-             <input id="order-name" name="customerName" type="text" required maxlength="100" value="${esc(user.displayName || '')}" placeholder="Иван Петров" />
-           </div>
-           <div class="form-row">
-             <label for="order-phone">Телефон для связи</label>
-             <input id="order-phone" name="phone" type="tel" required maxlength="36" placeholder="+375 (29) 000-00-00" />
-           </div>
-           <div class="form-row">
-             <label for="order-comment">Комментарий (необязательно)</label>
-             <input id="order-comment" name="comment" type="text" maxlength="260" placeholder="Самовывоз со стадиона «Старт»" />
-           </div>
-           <button type="submit" class="btn-primary" data-cursor="hover" ${this.cart.length === 0 ? 'disabled' : ''}>
-             Оформить бронь в магазине
-           </button>
-         </form>`;
-
-    const statusHtml = this.storeMessage
-      ? `<div class="inline-notice is-${esc(this.storeMessageKind)}">${esc(this.storeMessage)}</div>`
-      : '';
-
-    this.storeCartHost.innerHTML = `
-      <div class="store-panel-card">
-        <h3 class="panel-heading">Корзина и бронирование</h3>
-        ${linesHtml}
-        ${statusHtml}
-        ${authOrFormHtml}
-      </div>
-    `;
-  }
-
-  private renderMyOrders(): void {
-    if (!this.storeMyOrdersHost) return;
-    if (!this.store.currentUser) {
-      this.storeMyOrdersHost.innerHTML = '';
-      return;
-    }
-    if (this.store.myOrders.length === 0) {
-      this.storeMyOrdersHost.innerHTML = `
-        <div class="store-panel-card">
-          <h3 class="panel-heading">Мои бронирования</h3>
-          <p class="cart-empty">У вас пока нет оформленных заявок.</p>
-        </div>
-      `;
-      return;
-    }
-
-    this.storeMyOrdersHost.innerHTML = `
-      <div class="store-panel-card">
-        <h3 class="panel-heading">Мои бронирования</h3>
-        <div class="orders-mini-list">
-          ${this.store.myOrders
-            .map((ord) => {
-              const itemsStr = ord.items
-                .map((i) => `${i.name} (${i.size}) ×${i.qty}`)
-                .join(', ');
-              return `
-                <div class="order-mini-row">
-                  <div>
-                    <div class="order-mini-head">
-                      <span class="mono-num">#${esc(ord.id.slice(-6).toUpperCase())}</span>
-                      <span aria-hidden="true">·</span>
-                      <span class="order-status-text is-${esc(ord.status)}">${esc(ORDER_STATUS_LABELS[ord.status] || ord.status)}</span>
-                      <span aria-hidden="true">·</span>
-                      <strong class="mono-num">${esc(ord.totalByn)} BYN</strong>
-                    </div>
-                    <div class="order-mini-items">${esc(itemsStr)}</div>
-                  </div>
-                  ${
-                    ord.status === 'new'
-                      ? `<button type="button" class="btn-text-danger" data-cancel-my-order="${esc(ord.id)}" data-cursor="hover">Отменить</button>`
-                      : ''
-                  }
-                </div>
-              `;
-            })
-            .join('')}
-        </div>
-      </div>
-    `;
-  }
-
   private renderFooter(): void {
     const c = this.store.contacts;
     if (this.footerContactsHost) {
@@ -575,7 +405,16 @@ export class PagesController {
       `;
     }
     if (this.footerSocialsHost) {
-      this.footerSocialsHost.innerHTML = this.store.socials
+      const visibleSocials = this.store.socials.filter((s) => {
+        const id = (s.id || '').toLowerCase();
+        const url = (s.url || '').toLowerCase();
+        const label = (s.label || '').toLowerCase();
+        if (id === 'wiki' || id === 'site') return false;
+        if (url.includes('wikipedia.org') || url.includes('fclida.by')) return false;
+        if (label.includes('википед') || label.includes('официальный сайт')) return false;
+        return true;
+      });
+      this.footerSocialsHost.innerHTML = visibleSocials
         .map(
           (s) => `
             <a href="${esc(safeHttpUrl(s.url))}" target="_blank" rel="noopener noreferrer" class="footer-social-link" data-cursor="hover">
@@ -618,13 +457,6 @@ export class PagesController {
 
     this.storeInfoHost?.addEventListener('click', (e) => {
       const target = e.target as HTMLElement;
-      const sizeBtn = target.closest<HTMLButtonElement>('[data-kit-size]');
-      if (sizeBtn && sizeBtn.dataset.kitSize) {
-        this.selectedSize = sizeBtn.dataset.kitSize;
-        this.renderStoreInspector();
-        return;
-      }
-
       const stepBtn = target.closest<HTMLButtonElement>('[data-ring-step]');
       if (stepBtn) {
         const dir = Number(stepBtn.dataset.ringStep) >= 0 ? 1 : -1;
@@ -637,29 +469,6 @@ export class PagesController {
           this.renderStoreInspector();
           this.renderStoreSelector();
         }
-        return;
-      }
-
-      if (target.closest('#btn-add-to-cart')) {
-        const kit = this.getCurrentKit();
-        if (!kit || !kit.inStock) return;
-        const existing = this.cart.find(
-          (i) => i.kitId === kit.id && i.size === this.selectedSize
-        );
-        if (existing) {
-          existing.qty = Math.min(10, existing.qty + 1);
-        } else {
-          this.cart.push({
-            kitId: kit.id,
-            name: kit.name,
-            size: this.selectedSize,
-            qty: 1,
-            priceByn: kit.priceByn,
-          });
-        }
-        this.storeMessage = `Добавлено в корзину: ${kit.shortTitle} (${this.selectedSize}).`;
-        this.storeMessageKind = 'ok';
-        this.renderStoreCart();
       }
     });
 
@@ -676,87 +485,6 @@ export class PagesController {
       } else {
         this.renderStoreInspector();
         this.renderStoreSelector();
-      }
-    });
-
-    this.storeCartHost?.addEventListener('click', async (e) => {
-      const target = e.target as HTMLElement;
-      const remBtn = target.closest<HTMLButtonElement>('[data-remove-cart]');
-      if (remBtn) {
-        const idx = Number(remBtn.dataset.removeCart);
-        if (Number.isFinite(idx)) {
-          this.cart.splice(idx, 1);
-          this.renderStoreCart();
-        }
-        return;
-      }
-
-      if (target.closest('#btn-store-google-signin')) {
-        try {
-          await signInWithGooglePopup();
-          this.storeMessage = '';
-          this.storeMessageKind = '';
-        } catch (err) {
-          const msg = err instanceof Error ? err.message : String(err);
-          this.storeMessage = msg.includes('unauthorized-domain')
-            ? 'Домен не добавлен в Firebase Auth Authorized Domains.'
-            : 'Не удалось выполнить вход через Google.';
-          this.storeMessageKind = 'err';
-          this.renderStoreCart();
-        }
-      }
-    });
-
-    this.storeCartHost?.addEventListener('submit', async (e) => {
-      const form = (e.target as HTMLElement).closest<HTMLFormElement>(
-        '#store-checkout-form'
-      );
-      if (!form) return;
-      e.preventDefault();
-      const fd = new FormData(form);
-      const customerName = String(fd.get('customerName') || '').trim();
-      const phone = String(fd.get('phone') || '').trim();
-      const comment = String(fd.get('comment') || '').trim();
-
-      if (!customerName || !phone) {
-        this.storeMessage = 'Заполните имя и номер телефона.';
-        this.storeMessageKind = 'err';
-        this.renderStoreCart();
-        return;
-      }
-
-      const items: StoreOrderLine[] = this.cart.map((c) => ({...c}));
-      try {
-        const created = await this.store.createStoreOrder({
-          customerName,
-          phone,
-          comment,
-          items,
-        });
-        this.cart = [];
-        this.storeMessage = `Бронь #${created.id.slice(-6).toUpperCase()} оформлена! Менеджер клуба свяжется с вами.`;
-        this.storeMessageKind = 'ok';
-        this.renderStoreCart();
-        this.renderMyOrders();
-      } catch (err) {
-        this.storeMessage =
-          err instanceof Error ? err.message : 'Ошибка оформления заявки.';
-        this.storeMessageKind = 'err';
-        this.renderStoreCart();
-      }
-    });
-
-    this.storeMyOrdersHost?.addEventListener('click', async (e) => {
-      const cancelBtn = (e.target as HTMLElement).closest<HTMLButtonElement>(
-        '[data-cancel-my-order]'
-      );
-      if (!cancelBtn || !cancelBtn.dataset.cancelMyOrder) return;
-      try {
-        await this.store.updateOrderStatus(cancelBtn.dataset.cancelMyOrder, 'cancelled');
-      } catch {
-        this.storeMessage = 'Не удалось отменить заявку.';
-        this.storeMessageKind = 'err';
-        this.renderStoreCart();
       }
     });
   }

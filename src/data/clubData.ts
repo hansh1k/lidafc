@@ -93,18 +93,6 @@ export const CLUB_SOCIALS: SocialLinkItem[] = [
     shortLabel: 'TG',
     url: 'https://t.me/fc_lida_official',
   },
-  {
-    id: 'site',
-    label: 'Официальный сайт fclida.by',
-    shortLabel: 'WEB',
-    url: 'http://fclida.by/',
-  },
-  {
-    id: 'wiki',
-    label: 'Статья в Википедии',
-    shortLabel: 'WIKI',
-    url: 'https://ru.wikipedia.org/wiki/%D0%9B%D0%B8%D0%B4%D0%B0_(%D1%84%D1%83%D1%82%D0%B1%D0%BE%D0%BB%D1%8C%D0%BD%D1%8B%D0%B9_%D0%BA%D0%BB%D1%83%D0%B1)',
-  },
 ];
 
 /**

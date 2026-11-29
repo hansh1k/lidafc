@@ -80,7 +80,6 @@
           <a href="#/history" class="nav-link" data-route="history" data-cursor="hover">История</a>
           <a href="#/dyussh" class="nav-link" data-route="dyussh" data-cursor="hover">ДЮСШ</a>
           <a href="#/store" class="nav-link" data-route="store" data-cursor="hover">Магазин</a>
-          <a href="#/admin" class="nav-link" data-route="admin" data-cursor="hover">Админ-панель</a>
         </nav>
 
         <div class="topbar-actions">
@@ -108,7 +107,6 @@
       <a href="#/history" class="nav-link" data-route="history">История</a>
       <a href="#/dyussh" class="nav-link" data-route="dyussh">ДЮСШ</a>
       <a href="#/store" class="nav-link" data-route="store">Магазин</a>
-      <a href="#/admin" class="nav-link" data-route="admin">Админ-панель</a>
       <button type="button" id="btn-mobile-replay-intro" class="btn-outline">
         Повторить заставку
       </button>
@@ -165,18 +163,15 @@
           <div class="container">
             <div class="section-header">
               <div>
-                <div class="section-kicker">Сезон 2026 · Автообновление и управление</div>
+                <div class="section-kicker">Сезон 2026 · Первая лига Беларуси</div>
                 <h2 class="section-title">
                   <span class="mask-clip"><span class="mask-inner">Матч-центр и турнирная таблица</span></span>
                 </h2>
                 <p class="section-subtitle">
                   Итоговые и актуальные показатели Первой лиги Беларуси с автоматической
-                  синхронизацией и возможностью ручной корректировки в админ-панели.
+                  синхронизацией результатов и календаря матчей.
                 </p>
               </div>
-              <button type="button" id="btn-open-admin-standings" class="btn-outline" data-cursor="hover">
-                Редактировать таблицу →
-              </button>
             </div>
 
             <div id="match-announce-host"></div>
@@ -384,14 +379,14 @@
           </div>
         </section>
 
-        <!-- Historical Facts & Club News (Empty Editorial Photo Frames) -->
+        <!-- Six Eras of Lida Football & Club News (Smooth Background Transition) -->
         <section id="chronicle-news" class="portal-section">
           <div class="container">
             <div class="section-header">
               <div>
-                <div class="section-kicker">Летопись и события клуба</div>
+                <div class="section-kicker">Летопись клуба · 1962 — 2026</div>
                 <h2 class="section-title">
-                  <span class="mask-clip"><span class="mask-inner">Исторические факты и новости</span></span>
+                  <span class="mask-clip"><span class="mask-inner">Шесть эпох лидского футбола</span></span>
                 </h2>
               </div>
               <a href="#/history" class="btn-outline" data-route="history" data-cursor="hover">
@@ -400,6 +395,15 @@
             </div>
 
             <div id="home-history-facts" class="chronicle-facts-grid"></div>
+
+            <div class="section-header home-news-subhead">
+              <div>
+                <div class="section-kicker">События клуба</div>
+                <h3 class="section-title section-title-sub">
+                  <span class="mask-clip"><span class="mask-inner">Новости ФК «Лида»</span></span>
+                </h3>
+              </div>
+            </div>
             <div id="home-news-grid" class="news-grid"></div>
           </div>
         </section>
@@ -428,7 +432,7 @@
             <div class="section-kicker">Главные достижения</div>
             <div id="history-honors-grid" class="honors-grid"></div>
 
-            <div class="section-kicker">Шесть эпох лидского футбола</div>
+            <div id="history-eras-anchor" class="section-kicker">Шесть эпох лидского футбола</div>
             <div id="history-eras-list" class="eras-list"></div>
           </div>
         </section>
@@ -472,8 +476,8 @@
               <div class="section-kicker">Официальная атрибутика</div>
               <h1 class="section-title">Магазин ФК «Лида»</h1>
               <p class="section-subtitle">
-                Интерактивная 3D-витрина игровых комплектов красно-белых. Выберите форму, укажите
-                размер и забронируйте комплект для получения на стадионе «Старт».
+                Интерактивная 3D-витрина официальных игровых комплектов и атрибутики красно-белых.
+                Ознакомьтесь с ассортиментом и доступными размерами в клубной точке продаж.
               </p>
             </div>
           </div>
@@ -492,11 +496,6 @@
             </div>
 
             <div id="store-kit-selector" class="store-kit-selector"></div>
-
-            <div class="store-bottom-grid">
-              <div id="store-cart-panel"></div>
-              <div id="store-my-orders"></div>
-            </div>
           </div>
         </section>
       </div>
@@ -542,7 +541,7 @@
           </div>
         </div>
         <div class="footer-bottom">
-          <span>© 2026 ГУ «Футбольный клуб «Лида»</span>
+          <span id="footer-secret-admin-trigger">© 2026 ГУ «Футбольный клуб «Лида»</span>
           <span>Бело-красные цвета · Стадион «Старт»</span>
         </div>
       </div>

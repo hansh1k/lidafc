@@ -17,8 +17,6 @@ interface KitSlotRig {
   frontMat: THREE.MeshStandardMaterial;
   backMat: THREE.MeshStandardMaterial;
   depthMats: THREE.MeshStandardMaterial[];
-  pedestalMat: THREE.MeshStandardMaterial;
-  pedestalRingMat: THREE.MeshStandardMaterial;
   hitboxMesh: THREE.Mesh;
   currentScale: number;
   currentLift: number;
@@ -48,9 +46,9 @@ function createContouredGarmentGeometry(width: number, height: number): THREE.Pl
     const y = pos.getY(i);
     const nx = x / (width * 0.5); // -1 .. +1
     const ny = y / (height * 0.5); // -1 .. +1
-    // Convex chest fullness + subtle shoulder-to-hem athletic contour
     const horizCurve = Math.max(0, 1 - nx * nx * 0.92) * 0.22;
-    const chestBump = Math.exp(-Math.pow((ny - 0.22) / 0.55, 2)) * 0.065 * Math.max(0, 1 - nx * nx * 1.15);
+    const chestBump =
+      Math.exp(-Math.pow((ny - 0.22) / 0.55, 2)) * 0.065 * Math.max(0, 1 - nx * nx * 1.15);
     const hemContour = Math.cos(ny * Math.PI * 0.5) * 0.035;
     pos.setZ(i, horizCurve + chestBump + hemContour);
   }
@@ -58,29 +56,11 @@ function createContouredGarmentGeometry(width: number, height: number): THREE.Pl
   return geo;
 }
 
-function createSoftShadowTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 256;
-  const ctx = canvas.getContext('2d');
-  if (ctx) {
-    const g = ctx.createRadialGradient(128, 128, 12, 128, 128, 118);
-    g.addColorStop(0, 'rgba(0,0,0,0.68)');
-    g.addColorStop(0.55, 'rgba(0,0,0,0.26)');
-    g.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 256, 256);
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.needsUpdate = true;
-  return tex;
-}
-
 /**
- * Interactive 3D orbital kit showcase ring for the FC Lida official store.
- * Renders the original photorealistic studio jerseys with cleanly removed transparent
- * backgrounds on contoured 3D layered-relief garment meshes, high-DPI MSAA sharpness,
- * subtle 3D depth thickness, and responsive hover tilt above dark obsidian pedestals.
+ * Interactive 3D orbital kit showcase for the FC Lida official store.
+ * Renders the original photorealistic studio jerseys with transparent cutout
+ * backgrounds on contoured 3D layered-relief garment meshes, floating cleanly
+ * with zero rings or pedestals underneath.
  */
 export class KitRing3D {
   private readonly container: HTMLElement;
@@ -96,7 +76,6 @@ export class KitRing3D {
   private readonly textureLoader = new THREE.TextureLoader();
 
   private envTarget: THREE.WebGLRenderTarget | null = null;
-  private softShadowTex: THREE.CanvasTexture;
   private slots: KitSlotRig[] = [];
   private hitTargets: THREE.Object3D[] = [];
   private disposables: Array<{dispose: () => void}> = [];
@@ -119,6 +98,7 @@ export class KitRing3D {
   private elapsed = 0;
 
   private boundResize: () => void;
+  private resizeObserver: ResizeObserver | null = null;
   private boundPointerDown: (e: PointerEvent) => void;
   private boundPointerMove: (e: PointerEvent) => void;
   private boundPointerUp: (e: PointerEvent) => void;
@@ -148,12 +128,15 @@ export class KitRing3D {
         ? Math.min(Math.max(window.devicePixelRatio || 1.5, 1.5), 2)
         : Math.min(Math.max(window.devicePixelRatio || 2, 2), 3)
     );
-    this.renderer.setSize(width, height, false);
+    this.renderer.setSize(width, height, true);
+    this.renderer.domElement.style.width = '100%';
+    this.renderer.domElement.style.height = '100%';
+    this.renderer.domElement.style.display = 'block';
     this.container.appendChild(this.renderer.domElement);
 
-    this.camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 45);
-    this.camera.position.set(0, 0.38, 6.35);
-    this.camera.lookAt(0, -0.04, 0);
+    this.camera = new THREE.PerspectiveCamera(32, width / height, 0.1, 45);
+    this.camera.position.set(0, 0.12, 7.2);
+    this.camera.lookAt(0, 0, 0);
 
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     this.envTarget = pmrem.fromScene(new RoomEnvironment(), 0.05);
@@ -175,20 +158,24 @@ export class KitRing3D {
     crimsonRim.position.set(-2.8, 1.6, -3.5);
     this.scene.add(crimsonRim);
 
-    this.softShadowTex = this.track(createSoftShadowTexture());
-
-    this.buildStudioTrack();
     this.buildKitSlots();
     this.scene.add(this.ringCenterGroup);
 
     this.boundResize = () => {
       if (this.disposed) return;
       const w = Math.max(this.container.clientWidth, 320);
-      const h = Math.max(this.container.clientHeight, 440);
+      const h = Math.max(this.container.clientHeight, 360);
       this.camera.aspect = w / h;
       this.camera.updateProjectionMatrix();
-      this.renderer.setSize(w, h, false);
+      this.renderer.setSize(w, h, true);
+      this.renderer.domElement.style.width = '100%';
+      this.renderer.domElement.style.height = '100%';
     };
+
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver(() => this.boundResize());
+      this.resizeObserver.observe(this.container);
+    }
 
     this.boundPointerDown = (e: PointerEvent) => {
       this.pointerDown = true;
@@ -242,54 +229,14 @@ export class KitRing3D {
     return item;
   }
 
-  private buildStudioTrack(): void {
-    const trackGeo = this.track(new THREE.RingGeometry(1.66, 2.34, 72));
-    const trackMat = this.track(
-      new THREE.MeshStandardMaterial({
-        color: 0x161317,
-        roughness: 0.36,
-        metalness: 0.45,
-        side: THREE.DoubleSide,
-      })
-    );
-    const trackMesh = new THREE.Mesh(trackGeo, trackMat);
-    trackMesh.rotation.x = -Math.PI / 2;
-    trackMesh.position.y = -1.16;
-    this.ringCenterGroup.add(trackMesh);
-
-    const accentRingGeo = this.track(new THREE.TorusGeometry(2.0, 0.016, 12, 84));
-    const accentRingMat = this.track(
-      new THREE.MeshStandardMaterial({
-        color: 0xe31837,
-        emissive: 0x4a0510,
-        metalness: 0.6,
-        roughness: 0.22,
-      })
-    );
-    const accentRing = new THREE.Mesh(accentRingGeo, accentRingMat);
-    accentRing.rotation.x = Math.PI / 2;
-    accentRing.position.y = -1.14;
-    this.ringCenterGroup.add(accentRing);
-  }
-
   private buildKitSlots(): void {
     const total = Math.max(this.kits.length, 1);
-    const radius = total <= 3 ? 1.92 : 2.18;
+    const radius = total <= 3 ? 1.72 : 1.98;
 
-    // Balanced studio garment height (1.58 units) with width normalized dynamically per texture aspect ratio
-    const baseHeight = 1.58;
+    // Clean centered garment framing with full collar, sleeves & hem visible inside the lens
+    const baseHeight = 1.56;
     const garmentGeo = this.track(createContouredGarmentGeometry(baseHeight, baseHeight));
-    const pedGeo = this.track(new THREE.CylinderGeometry(0.58, 0.68, 0.13, 40));
-    const pedRingGeo = this.track(new THREE.TorusGeometry(0.595, 0.014, 10, 48));
-    const shadowGeo = this.track(new THREE.PlaneGeometry(1.12, 1.12));
-    const shadowMat = this.track(
-      new THREE.MeshBasicMaterial({
-        map: this.softShadowTex,
-        transparent: true,
-        depthWrite: false,
-      })
-    );
-    const hitGeo = this.track(new THREE.BoxGeometry(1.5, 1.75, 0.55));
+    const hitGeo = this.track(new THREE.BoxGeometry(1.45, 1.72, 0.55));
     const hitMat = this.track(new THREE.MeshBasicMaterial({visible: false}));
 
     this.kits.forEach((kit, index) => {
@@ -303,7 +250,6 @@ export class KitRing3D {
       // Wrapper preserving each jersey's exact natural width/height proportion
       const aspectGroup = new THREE.Group();
       aspectGroup.scale.set(0.81, 1, 1);
-      aspectGroup.position.y = 0.08;
 
       // Subtle shaded 3D silhouette depth slices behind front garment for physical thickness
       const depthMats: THREE.MeshStandardMaterial[] = [];
@@ -395,37 +341,6 @@ export class KitRing3D {
       garmentPivot.add(tiltGroup);
       root.add(garmentPivot);
 
-      // Sleek Dark Obsidian Podium Pedestal + Illuminated Crimson Rim Ring
-      const pedestalMat = this.track(
-        new THREE.MeshStandardMaterial({
-          color: index === 0 ? 0x261218 : 0x1a171c,
-          roughness: 0.3,
-          metalness: 0.55,
-        })
-      );
-      const pedestal = new THREE.Mesh(pedGeo, pedestalMat);
-      pedestal.position.y = -1.09;
-      root.add(pedestal);
-
-      const pedestalRingMat = this.track(
-        new THREE.MeshStandardMaterial({
-          color: index === 0 ? 0xe31837 : 0x453d44,
-          emissive: index === 0 ? 0x6b0817 : 0x000000,
-          roughness: 0.25,
-          metalness: 0.7,
-        })
-      );
-      const pedRing = new THREE.Mesh(pedRingGeo, pedestalRingMat);
-      pedRing.rotation.x = Math.PI / 2;
-      pedRing.position.y = -1.02;
-      root.add(pedRing);
-
-      // Soft Contact Shadow on Podium Surface
-      const shadowPlane = new THREE.Mesh(shadowGeo, shadowMat);
-      shadowPlane.rotation.x = -Math.PI / 2;
-      shadowPlane.position.y = -1.018;
-      root.add(shadowPlane);
-
       const hitboxMesh = new THREE.Mesh(hitGeo, hitMat);
       hitboxMesh.userData = {kitIndex: index};
       root.add(hitboxMesh);
@@ -442,11 +357,9 @@ export class KitRing3D {
         frontMat,
         backMat,
         depthMats,
-        pedestalMat,
-        pedestalRingMat,
         hitboxMesh,
-        currentScale: index === 0 ? 1.05 : 0.76,
-        currentLift: index === 0 ? 0.08 : 0,
+        currentScale: index === 0 ? 1.0 : 0.72,
+        currentLift: index === 0 ? 0.04 : 0,
       });
     });
   }
@@ -542,9 +455,9 @@ export class KitRing3D {
 
     for (const slot of this.slots) {
       const isSelected = slot.index === this.selectedIndex;
-      const targetScale = isSelected ? 1.05 : 0.76;
+      const targetScale = isSelected ? 1.0 : 0.72;
       const targetLift = isSelected
-        ? 0.08 + (this.reducedMotion ? 0 : Math.sin(this.elapsed * 2.0) * 0.028)
+        ? 0.04 + (this.reducedMotion ? 0 : Math.sin(this.elapsed * 2.0) * 0.026)
         : 0;
       slot.currentScale += (targetScale - slot.currentScale) * damp;
       slot.currentLift += (targetLift - slot.currentLift) * damp;
@@ -563,10 +476,6 @@ export class KitRing3D {
 
       slot.tiltGroup.rotation.y += (targetYaw - slot.tiltGroup.rotation.y) * damp;
       slot.tiltGroup.rotation.x += (targetPitch - slot.tiltGroup.rotation.x) * damp;
-
-      slot.pedestalMat.color.setHex(isSelected ? 0x261218 : 0x1a171c);
-      slot.pedestalRingMat.color.setHex(isSelected ? 0xe31837 : 0x453d44);
-      slot.pedestalRingMat.emissive.setHex(isSelected ? 0x6b0817 : 0x000000);
     }
 
     this.renderer.render(this.scene, this.camera);
@@ -583,6 +492,8 @@ export class KitRing3D {
   public dispose(): void {
     this.disposed = true;
     this.stopLoop();
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
     window.removeEventListener('resize', this.boundResize);
     this.renderer.domElement.removeEventListener('pointerdown', this.boundPointerDown);
     this.renderer.domElement.removeEventListener('pointerleave', this.boundPointerLeave);
